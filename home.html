@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chess</title>
+<style>
+  :root{
+    --light: #eeeed2;
+    --dark: #769656;
+    --bg: #262421;
+    --panel: #312e2b;
+    --panel-hi: #3a3733;
+    --text: #e9e8e6;
+    --text-dim: #a39e97;
+    --accent: #7fa650;
+    --accent-hi: #93bd5f;
+  }
+  *{box-sizing:border-box;}
+  html{ background:var(--bg); }
+  body{
+    margin:0;
+    min-height:100vh;
+    background:var(--bg);
+    color:var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    padding:20px;
+    overflow-x:hidden;
+    opacity:0;
+    animation: pageIn 0.5s ease forwards;
+  }
+  @keyframes pageIn{
+    from{ opacity:0; }
+    to{ opacity:1; }
+  }
+  body.leaving{
+    animation: pageOut 0.28s ease forwards;
+  }
+  @keyframes pageOut{
+    to{ opacity:0; transform:scale(0.98); }
+  }
+
+  /* Ambient board pattern, drifts very slightly with the cursor */
+  .bg-board{
+    position:fixed;
+    inset:-2%;
+    width:104%;
+    height:104%;
+    display:grid;
+    grid-template-columns:repeat(8,1fr);
+    grid-template-rows:repeat(8,1fr);
+    opacity:0.045;
+    pointer-events:none;
+    z-index:0;
+    transition:transform 0.6s ease-out;
+    will-change:transform;
+  }
+  .bg-board div.lit{ background:var(--light); }
+
+  .content{
+    position:relative;
+    z-index:1;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:26px;
+    max-width:480px;
+    width:100%;
+  }
+
+  .crest-wrap{
+    position:relative;
+    width:120px;
+    height:120px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    opacity:0;
+    animation: riseIn 0.6s ease 0.05s forwards;
+  }
+  .crest-glow{
+    position:absolute;
+    inset:0;
+    border-radius:50%;
+    background:radial-gradient(circle, rgba(127,166,80,0.35) 0%, rgba(127,166,80,0) 70%);
+    animation: pulse 3.2s ease-in-out infinite;
+  }
+  @keyframes pulse{
+    0%,100%{ opacity:0.6; transform:scale(0.92); }
+    50%{ opacity:1; transform:scale(1.06); }
+  }
+  .crest{
+    position:relative;
+    font-size:72px;
+    line-height:1;
+    filter: drop-shadow(0 6px 14px rgba(0,0,0,0.5));
+    animation: float 4s ease-in-out infinite;
+  }
+  @keyframes float{
+    0%,100%{ transform:translateY(0) rotate(0deg); }
+    50%{ transform:translateY(-8px) rotate(-2deg); }
+  }
+
+  h1{
+    font-size:34px;
+    margin:0;
+    letter-spacing:0.4px;
+    text-align:center;
+    opacity:0;
+    animation: riseIn 0.6s ease 0.12s forwards;
+  }
+  .tagline{
+    color:var(--text-dim);
+    font-size:15px;
+    text-align:center;
+    margin-top:-16px;
+    opacity:0;
+    animation: riseIn 0.6s ease 0.18s forwards;
+  }
+
+  @keyframes riseIn{
+    from{ opacity:0; transform:translateY(10px); }
+    to{ opacity:1; transform:translateY(0); }
+  }
+
+  .actions{
+    display:flex;
+    flex-direction:column;
+    gap:12px;
+    width:100%;
+  }
+  .actions .btn:nth-child(1){ animation-delay:0.24s; }
+  .actions .btn:nth-child(2){ animation-delay:0.30s; }
+  .btn{
+    position:relative;
+    overflow:hidden;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:10px;
+    width:100%;
+    padding:16px 20px;
+    border-radius:10px;
+    font-size:16px;
+    font-weight:700;
+    text-decoration:none;
+    border:1px solid #55504b;
+    cursor:pointer;
+    transition:filter 0.15s ease, transform 0.1s ease, box-shadow 0.2s ease;
+    opacity:0;
+    animation: riseIn 0.5s ease forwards;
+  }
+  .btn:active{ transform:scale(0.97); }
+  .btn.primary{
+    background:var(--accent);
+    border-color:var(--accent);
+    color:#1c2117;
+  }
+  .btn.primary:hover{
+    filter:brightness(1.08);
+    box-shadow:0 6px 20px rgba(127,166,80,0.35);
+    transform:translateY(-1px);
+  }
+  .btn.secondary{
+    background:var(--panel);
+    color:var(--text);
+  }
+  .btn.secondary:hover{
+    background:var(--panel-hi);
+    transform:translateY(-1px);
+  }
+  /* subtle shine sweep on hover, primary button only */
+  .btn.primary::after{
+    content:'';
+    position:absolute;
+    top:0; left:-60%;
+    width:40%; height:100%;
+    background:linear-gradient(120deg, transparent, rgba(255,255,255,0.25), transparent);
+    transform:skewX(-20deg);
+    transition:left 0.5s ease;
+  }
+  .btn.primary:hover::after{ left:130%; }
+
+  footer{
+    position:relative;
+    z-index:1;
+    margin-top:32px;
+    font-size:12px;
+    color:var(--text-dim);
+    text-align:center;
+    opacity:0;
+    animation: riseIn 0.6s ease 0.36s forwards;
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    .crest, .crest-glow{ animation:none; }
+    body, .content > *, .btn{ animation:none !important; opacity:1 !important; }
+    body.leaving{ animation:none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="bg-board" id="bgBoard"></div>
+
+<div class="content">
+  <div class="crest-wrap">
+    <div class="crest-glow"></div>
+    <div class="crest">♞</div>
+  </div>
+  <h1>Chess</h1>
+  <div class="tagline">Play against the computer, right in your browser.</div>
+
+  <div class="actions">
+    <a class="btn primary" href="gamemode.html" data-nav>Play</a>
+    <a class="btn secondary" href="#" id="howToPlay">How to Play</a>
+  </div>
+</div>
+
+<footer>Built with a custom chess engine — no server required.</footer>
+
+<script>
+  // Faint 8x8 ambient board pattern
+  const bg = document.getElementById('bgBoard');
+  for(let r=0;r<8;r++){
+    for(let c=0;c<8;c++){
+      const sq = document.createElement('div');
+      if((r+c)%2===0) sq.className = 'lit';
+      bg.appendChild(sq);
+    }
+  }
+  // Very subtle parallax drift following the cursor
+  document.addEventListener('mousemove', (e)=>{
+    const x = (e.clientX / window.innerWidth - 0.5) * 10;
+    const y = (e.clientY / window.innerHeight - 0.5) * 10;
+    bg.style.transform = `translate(${x}px, ${y}px)`;
+  });
+
+  document.getElementById('howToPlay').addEventListener('click', (e)=>{
+    e.preventDefault();
+    alert('Select a piece, then tap a highlighted square to move it. Capture the opponent\'s king to win — checkmate ends the game.');
+  });
+
+  // Smooth fade-out transition before leaving the page
+  document.querySelectorAll('[data-nav]').forEach(link=>{
+    link.addEventListener('click', (e)=>{
+      e.preventDefault();
+      const href = link.getAttribute('href');
+      document.body.classList.add('leaving');
+      setTimeout(()=>{ window.location.href = href; }, 260);
+    });
+  });
+</script>
+
+</body>
+</html>
